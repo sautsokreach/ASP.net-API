@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>TaskApi - jQuery UI</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 40px auto; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+    li.done span { text-decoration: line-through; color: #888; }
+    button { margin-left: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Tasks</h1>
+  <form id="add-form">
+    <input type="text" id="title-input" placeholder="New task title" required />
+    <button type="submit">Add</button>
+  </form>
+  <ul id="task-list"></ul>
+
+  <script>
+    const apiUrl = "/api/tasks";
+
+    function loadTasks() {
+      $.get(apiUrl, function (tasks) {
+        const $list = $("#task-list").empty();
+        tasks.forEach(function (task) {
+          const $li = $("<li>").toggleClass("done", task.isDone).attr("data-id", task.id);
+          $("<span>").text(task.title).appendTo($li);
+          const $controls = $("<span>").appendTo($li);
+          $("<button>").text(task.isDone ? "Undo" : "Done").appendTo($controls)
+            .on("click", function () { toggleDone(task); });
+          $("<button>").text("Delete").appendTo($controls)
+            .on("click", function () { deleteTask(task.id); });
+          $list.append($li);
+        });
+      });
+    }
+
+    function toggleDone(task) {
+      $.ajax({
+        url: apiUrl + "/" + task.id,
+        method: "PUT",
+        contentType: "application/json",
+        data: JSON.stringify({ id: task.id, title: task.title, isDone: !task.isDone }),
+        success: loadTasks
+      });
+    }
+
+    function deleteTask(id) {
+      $.ajax({ url: apiUrl + "/" + id, method: "DELETE", success: loadTasks });
+    }
+
+    $("#add-form").on("submit", function (e) {
+      e.preventDefault();
+      const title = $("#title-input").val();
+      $.ajax({
+        url: apiUrl,
+        method: "POST",
+        contentType: "application/json",
+        data: JSON.stringify({ title: title, isDone: false }),
+        success: function () {
+          $("#title-input").val("");
+          loadTasks();
+        }
+      });
+    });
+
+    loadTasks();
+  </script>
+</body>
+</html>
