@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Dive: ASP.NET Core — TaskApi Project</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3250;
+      --accent: #7c6af7;
+      --accent2: #56cfb2;
+      --accent3: #f8864d;
+      --text: #e2e4f0;
+      --muted: #8b90b0;
+      --code-bg: #12141f;
+      --green: #4ade80;
+      --red: #f87171;
+      --yellow: #fbbf24;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    /* Sidebar nav */
+    nav {
+      position: fixed;
+      top: 0; left: 0;
+      width: 240px;
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 24px 0;
+      z-index: 100;
+    }
+
+    nav .logo {
+      padding: 0 20px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 20px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      border-left: 3px solid transparent;
+      transition: all .15s;
+    }
+
+    nav a:hover, nav a.active {
+      color: var(--text);
+      background: var(--surface2);
+      border-left-color: var(--accent);
+    }
+
+    nav .section-label {
+      padding: 16px 20px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    /* Main content */
+    main {
+      margin-left: 240px;
+      max-width: 900px;
+      padding: 48px 48px 100px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #1e1650 0%, #12141f 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 40px 44px;
+      margin-bottom: 48px;
+    }
+
+    .hero .tag {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      border-radius: 4px;
+      padding: 3px 10px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 560px;
+    }
+
+    /* Sections */
+    section {
+      margin-bottom: 60px;
+      scroll-margin-top: 24px;
+    }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent2);
+      margin: 28px 0 10px;
+    }
+
+    p { margin-bottom: 14px; color: var(--text); }
+
+    /* Code blocks */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px 24px;
+      overflow-x: auto;
+      margin: 16px 0 24px;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+
+    code {
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      font-size: 13px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 7px;
+      color: var(--accent2);
+    }
+
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* Syntax highlight colors */
+    .k { color: #c792ea; }   /* keyword */
+    .t { color: #82aaff; }   /* type */
+    .s { color: #c3e88d; }   /* string */
+    .m { color: #f78c6c; }   /* method/attr */
+    .c { color: #546e7a; font-style: italic; } /* comment */
+    .n { color: var(--accent2); }  /* name */
+    .v { color: #f8864d; }   /* value/number */
+    .x { color: #e2e4f0; }   /* plain text */
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      font-size: 14px;
+    }
+
+    th {
+      background: var(--surface2);
+      text-align: left;
+      padding: 10px 16px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    td code { font-size: 12.5px; }
+
+    /* Callout boxes */
+    .callout {
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 16px 0 24px;
+      border-left: 4px solid;
+      font-size: 14px;
+    }
+
+    .callout.info {
+      background: rgba(124,106,247,.1);
+      border-color: var(--accent);
+    }
+
+    .callout.tip {
+      background: rgba(86,207,178,.1);
+      border-color: var(--accent2);
+    }
+
+    .callout.warn {
+      background: rgba(248,134,77,.1);
+      border-color: var(--accent3);
+    }
+
+    .callout strong { display: block; margin-bottom: 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+    .callout.info strong { color: var(--accent); }
+    .callout.tip strong { color: var(--accent2); }
+    .callout.warn strong { color: var(--accent3); }
+
+    /* Lifecycle diagram */
+    .flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 16px 0 24px;
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .flow-line {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .flow-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .flow-connector {
+      width: 2px;
+      flex: 1;
+      min-height: 20px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+
+    .flow-content {
+      padding-bottom: 16px;
+    }
+
+    .flow-content strong {
+      display: block;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .flow-content span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Badge */
+    .badge {
+      display: inline-block;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .badge.get    { background: rgba(74,222,128,.15); color: var(--green); }
+    .badge.post   { background: rgba(251,191,36,.15);  color: var(--yellow); }
+    .badge.put    { background: rgba(124,106,247,.15); color: var(--accent); }
+    .badge.delete { background: rgba(248,113,113,.15); color: var(--red); }
+    .badge.code   { background: var(--surface2); color: var(--muted); font-family: monospace; }
+
+    .endpoint {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin: 10px 0;
+    }
+
+    .endpoint .route {
+      font-family: monospace;
+      font-size: 14px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .endpoint .desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* Next steps */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+      transition: border-color .15s;
+    }
+
+    .card:hover { border-color: var(--accent); }
+
+    .card .icon { font-size: 22px; margin-bottom: 8px; }
+    .card h4 { color: #fff; font-size: 14px; margin-bottom: 4px; }
+    .card p { color: var(--muted); font-size: 13px; margin: 0; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">ASP.NET Core Guide</div>
+  <div class="section-label">Overview</div>
+  <a href="#what-is-asp">What is ASP.NET Core?</a>
+  <a href="#project-file">Project File (.csproj)</a>
+
+  <div class="section-label">Core Concepts</div>
+  <a href="#program-cs">Program.cs (Entry Point)</a>
+  <a href="#di">Dependency Injection</a>
+  <a href="#middleware">Middleware Pipeline</a>
+
+  <div class="section-label">API Building</div>
+  <a href="#models">Models</a>
+  <a href="#controllers">Controllers</a>
+  <a href="#endpoints">The 5 Endpoints</a>
+  <a href="#return-types">Return Types</a>
+
+  <div class="section-label">Other</div>
+  <a href="#lifecycle">Request Lifecycle</a>
+  <a href="#static-files">Static Files & Frontend</a>
+  <a href="#swagger">Swagger / OpenAPI</a>
+  <a href="#next-steps">What's Next</a>
+</nav>
+
+<main>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="tag">Deep Dive</div>
+    <h1>ASP.NET Core<br>from your TaskApi project</h1>
+    <p>A complete explanation of every file, concept, and pattern in your project — from the entry point to the REST endpoints.</p>
+  </div>
+
+  <!-- 0: What is ASP -->
+  <section id="what-is-asp">
+    <h2><span class="num">0</span> What is ASP.NET Core?</h2>
+    <p><strong>ASP.NET Core</strong> is Microsoft's open-source, cross-platform web framework for building web APIs, websites, and microservices using C# and .NET. Your project uses <strong>.NET 10</strong> — the latest version.</p>
+
+    <table>
+      <tr><th>Name Part</th><th>Meaning</th></tr>
+      <tr><td><code>ASP</code></td><td>Active Server Pages — the historical brand name, now just the identity</td></tr>
+      <tr><td><code>Core</code></td><td>The modern, cross-platform rewrite. Not the old Windows-only ASP.NET</td></tr>
+      <tr><td><code>.NET 10</code></td><td>The runtime version your app targets — runs on Linux, Mac, Windows</td></tr>
+    </table>
+
+    <div class="callout tip">
+      <strong>Your project type</strong>
+      This is a <strong>Web API</strong> — it serves JSON over HTTP. It also serves a static HTML frontend from <code>wwwroot/</code>. No Razor pages or server-rendered HTML.
+    </div>
+  </section>
+
+  <!-- 1: Project file -->
+  <section id="project-file">
+    <h2><span class="num">1</span> Project File — <code>TaskApi.csproj</code></h2>
+    <p>The <code>.csproj</code> file is the project manifest. It tells the .NET toolchain what to build.</p>
+
+<pre><span class="x">&lt;</span><span class="t">Project</span><span class="x"> Sdk=</span><span class="s">"Microsoft.NET.Sdk.Web"</span><span class="x">&gt;
+
+  &lt;</span><span class="t">PropertyGroup</span><span class="x">&gt;
+    &lt;</span><span class="t">TargetFramework</span><span class="x">&gt;</span><span class="v">net10.0</span><span class="x">&lt;/</span><span class="t">TargetFramework</span><span class="x">&gt;
+    &lt;</span><span class="t">Nullable</span><span class="x">&gt;</span><span class="v">enable</span><span class="x">&lt;/</span><span class="t">Nullable</span><span class="x">&gt;
+    &lt;</span><span class="t">ImplicitUsings</span><span class="x">&gt;</span><span class="v">enable</span><span class="x">&lt;/</span><span class="t">ImplicitUsings</span><span class="x">&gt;
+  &lt;/</span><span class="t">PropertyGroup</span><span class="x">&gt;
+
+  &lt;</span><span class="t">ItemGroup</span><span class="x">&gt;
+    &lt;</span><span class="t">PackageReference</span><span class="x"> Include=</span><span class="s">"Microsoft.AspNetCore.OpenApi"</span><span class="x"> Version=</span><span class="s">"10.0.9"</span><span class="x"> /&gt;
+    &lt;</span><span class="t">PackageReference</span><span class="x"> Include=</span><span class="s">"Swashbuckle.AspNetCore.SwaggerUI"</span><span class="x"> Version=</span><span class="s">"10.2.3"</span><span class="x"> /&gt;
+  &lt;/</span><span class="t">ItemGroup</span><span class="x">&gt;
+
+&lt;/</span><span class="t">Project</span><span class="x">&gt;</span></pre>
+
+    <table>
+      <tr><th>Setting</th><th>What It Does</th></tr>
+      <tr><td><code>Microsoft.NET.Sdk.Web</code></td><td>Includes the entire ASP.NET Core stack automatically</td></tr>
+      <tr><td><code>net10.0</code></td><td>Compile and run on .NET 10</td></tr>
+      <tr><td><code>Nullable enable</code></td><td>Compiler warns on possible null references — prevents null pointer crashes</td></tr>
+      <tr><td><code>ImplicitUsings enable</code></td><td>Auto-adds <code>using System;</code>, <code>using Microsoft.AspNetCore.Mvc;</code> etc. — less boilerplate</td></tr>
+      <tr><td><code>PackageReference</code></td><td>NuGet packages (like npm packages) — here: OpenAPI + Swagger UI</td></tr>
+    </table>
+  </section>
+
+  <!-- 2: Program.cs -->
+  <section id="program-cs">
+    <h2><span class="num">2</span> Program.cs — The Entry Point</h2>
+    <p>Every ASP.NET Core app starts here. It has two distinct phases: <strong>register services</strong>, then <strong>build the request pipeline</strong>.</p>
+
+<pre><span class="k">var</span><span class="x"> builder = </span><span class="t">WebApplication</span><span class="x">.</span><span class="m">CreateBuilder</span><span class="x">(args);
+
+</span><span class="c">// ── Phase 1: Register services ─────────────────────</span><span class="x">
+builder.Services.</span><span class="m">AddControllers</span><span class="x">();
+builder.Services.</span><span class="m">AddOpenApi</span><span class="x">();
+
+</span><span class="k">var</span><span class="x"> app = builder.</span><span class="m">Build</span><span class="x">();  </span><span class="c">// freeze the service registry</span><span class="x">
+
+</span><span class="c">// ── Phase 2: Configure the middleware pipeline ──────</span><span class="x">
+</span><span class="k">if</span><span class="x"> (app.Environment.</span><span class="m">IsDevelopment</span><span class="x">())
+{
+    app.</span><span class="m">MapOpenApi</span><span class="x">();
+    app.</span><span class="m">UseSwaggerUI</span><span class="x">(...);
+}
+
+app.</span><span class="m">UseHttpsRedirection</span><span class="x">();
+app.</span><span class="m">UseDefaultFiles</span><span class="x">();
+app.</span><span class="m">UseStaticFiles</span><span class="x">();
+app.</span><span class="m">UseAuthorization</span><span class="x">();
+app.</span><span class="m">MapControllers</span><span class="x">();
+
+app.</span><span class="m">Run</span><span class="x">();  </span><span class="c">// start listening for requests</span></pre>
+
+    <div class="callout info">
+      <strong>Key Insight</strong>
+      <code>WebApplication.CreateBuilder(args)</code> sets up configuration sources (appsettings.json, environment variables, command-line args) and the logging system — all automatically.
+    </div>
+  </section>
+
+  <!-- 3: DI -->
+  <section id="di">
+    <h2><span class="num">3</span> Dependency Injection (DI)</h2>
+    <p><strong>DI</strong> is ASP.NET Core's built-in system for creating and sharing objects. Instead of you calling <code>new SomeService()</code>, you declare what you need and ASP.NET creates it for you.</p>
+
+<pre><span class="c">// Register — tell the container what exists</span><span class="x">
+builder.Services.</span><span class="m">AddControllers</span><span class="x">();        </span><span class="c">// all controller classes</span><span class="x">
+builder.Services.</span><span class="m">AddSingleton</span><span class="x">&lt;</span><span class="t">IMyService</span><span class="x">, </span><span class="t">MyService</span><span class="x">&gt;(); </span><span class="c">// your own services</span><span class="x">
+
+</span><span class="c">// Inject — receive it in a constructor automatically</span><span class="x">
+</span><span class="k">public class</span><span class="x"> </span><span class="t">TasksController</span><span class="x"> : </span><span class="t">ControllerBase</span><span class="x">
+{
+    </span><span class="k">private readonly</span><span class="x"> </span><span class="t">IMyService</span><span class="x"> _svc;
+
+    </span><span class="k">public</span><span class="x"> </span><span class="m">TasksController</span><span class="x">(</span><span class="t">IMyService</span><span class="x"> svc) </span><span class="c">// ASP.NET injects this</span><span class="x">
+        => _svc = svc;
+}</span></pre>
+
+    <p>Your current project doesn't use custom DI yet (it uses a static list), but this is how a real service would be wired up.</p>
+
+    <table>
+      <tr><th>Lifetime</th><th>Meaning</th><th>Use For</th></tr>
+      <tr><td><code>AddSingleton</code></td><td>One instance for the entire app lifetime</td><td>Config, caches</td></tr>
+      <tr><td><code>AddScoped</code></td><td>One instance per HTTP request</td><td>DB contexts, repositories</td></tr>
+      <tr><td><code>AddTransient</code></td><td>New instance every time it's requested</td><td>Lightweight, stateless services</td></tr>
+    </table>
+  </section>
+
+  <!-- 4: Middleware -->
+  <section id="middleware">
+    <h2><span class="num">4</span> Middleware Pipeline</h2>
+    <p>Every HTTP request flows through a <strong>chain of middleware</strong> — each piece can inspect, modify, or short-circuit the request before passing it on.</p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+        <div class="flow-content"><strong>HTTP Request arrives</strong><span>Browser or API client sends a request</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+        <div class="flow-content"><strong>UseHttpsRedirection</strong><span>Redirects HTTP → HTTPS if needed</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+        <div class="flow-content"><strong>UseDefaultFiles</strong><span>Rewrites <code>/</code> → <code>/index.html</code></span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+        <div class="flow-content"><strong>UseStaticFiles</strong><span>Serves files from <code>wwwroot/</code> directly — stops here if found</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+        <div class="flow-content"><strong>UseAuthorization</strong><span>Checks if user has permission (currently allows all)</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-line"><div class="flow-dot"></div><div class="flow-connector"></div></div>
+        <div class="flow-content"><strong>MapControllers</strong><span>Routes the request to the correct controller method</span></div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-line"><div class="flow-dot"></div></div>
+        <div class="flow-content"><strong>Response flows back</strong><span>JSON or status code returned to caller</span></div>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <strong>Order Matters!</strong>
+      If you put <code>MapControllers</code> before <code>UseAuthorization</code>, auth checks would never run. Middleware executes strictly in the order you add it.
+    </div>
+  </section>
+
+  <!-- 5: Models -->
+  <section id="models">
+    <h2><span class="num">5</span> Models — <code>Models/TaskItem.cs</code></h2>
+    <p>A <strong>model</strong> is a plain C# class (called a POCO — Plain Old CLR Object) that represents a piece of data. ASP.NET automatically converts between C# objects and JSON.</p>
+
+<pre><span class="k">namespace</span><span class="x"> </span><span class="t">TaskApi.Models</span><span class="x">;
+
+</span><span class="k">public class</span><span class="x"> </span><span class="t">TaskItem</span><span class="x">
+{
+    </span><span class="k">public int</span><span class="x"> </span><span class="n">Id</span><span class="x"> { </span><span class="k">get</span><span class="x">; </span><span class="k">set</span><span class="x">; }
+    </span><span class="k">public string</span><span class="x"> </span><span class="n">Title</span><span class="x"> { </span><span class="k">get</span><span class="x">; </span><span class="k">set</span><span class="x">; } = </span><span class="k">string</span><span class="x">.</span><span class="n">Empty</span><span class="x">;
+    </span><span class="k">public bool</span><span class="x"> </span><span class="n">IsDone</span><span class="x"> { </span><span class="k">get</span><span class="x">; </span><span class="k">set</span><span class="x">; }
+}</span></pre>
+
+    <table>
+      <tr><th>C# Property</th><th>JSON Key</th><th>Note</th></tr>
+      <tr><td><code>Id</code></td><td><code>"id"</code></td><td>PascalCase → camelCase automatically</td></tr>
+      <tr><td><code>Title</code></td><td><code>"title"</code></td><td><code>= string.Empty</code> avoids null warnings</td></tr>
+      <tr><td><code>IsDone</code></td><td><code>"isDone"</code></td><td>System.Text.Json handles this conversion</td></tr>
+    </table>
+
+    <p>The JSON your API returns looks like this:</p>
+
+<pre><span class="x">[
+  { </span><span class="s">"id"</span><span class="x">: </span><span class="v">1</span><span class="x">, </span><span class="s">"title"</span><span class="x">: </span><span class="s">"Learn ASP.NET Core"</span><span class="x">, </span><span class="s">"isDone"</span><span class="x">: </span><span class="v">false</span><span class="x"> },
+  { </span><span class="s">"id"</span><span class="x">: </span><span class="v">2</span><span class="x">, </span><span class="s">"title"</span><span class="x">: </span><span class="s">"Set up Swagger"</span><span class="x">,    </span><span class="s">"isDone"</span><span class="x">: </span><span class="v">true</span><span class="x">  }
+]</span></pre>
+  </section>
+
+  <!-- 6: Controllers -->
+  <section id="controllers">
+    <h2><span class="num">6</span> Controllers — <code>Controllers/TasksController.cs</code></h2>
+    <p>A <strong>controller</strong> is a class that handles HTTP requests. Each method in it is called an <strong>action</strong>.</p>
+
+<pre><span class="x">[</span><span class="m">ApiController</span><span class="x">]
+[</span><span class="m">Route</span><span class="x">(</span><span class="s">"api/[controller]"</span><span class="x">)]
+</span><span class="k">public class</span><span class="x"> </span><span class="t">TasksController</span><span class="x"> : </span><span class="t">ControllerBase</span></pre>
+
+    <table>
+      <tr><th>Part</th><th>What It Does</th></tr>
+      <tr><td><code>[ApiController]</code></td><td>Enables: auto 400 on invalid input, auto body binding from JSON, better error responses</td></tr>
+      <tr><td><code>[Route("api/[controller]")]</code></td><td><code>[controller]</code> expands to <code>tasks</code> (class name minus "Controller") → URL base is <code>/api/tasks</code></td></tr>
+      <tr><td><code>: ControllerBase</code></td><td>Gives you helper methods: <code>Ok()</code>, <code>NotFound()</code>, <code>NoContent()</code>, <code>CreatedAtAction()</code>, etc.</td></tr>
+    </table>
+
+    <h3>In-Memory Storage</h3>
+
+<pre><span class="k">private static readonly</span><span class="x"> </span><span class="t">List</span><span class="x">&lt;</span><span class="t">TaskItem</span><span class="x">&gt; </span><span class="n">Tasks</span><span class="x"> = </span><span class="k">new</span><span class="x">() { ... };
+</span><span class="k">private static int</span><span class="x"> </span><span class="n">_nextId</span><span class="x"> = </span><span class="v">3</span><span class="x">;</span></pre>
+
+    <div class="callout warn">
+      <strong>Learning Only</strong>
+      <code>static</code> means these are shared across all requests but reset when the server restarts. In a real app you'd use <strong>Entity Framework Core</strong> with a database. This is fine for learning the API patterns.
+    </div>
+  </section>
+
+  <!-- 7: Endpoints -->
+  <section id="endpoints">
+    <h2><span class="num">7</span> The 5 REST Endpoints</h2>
+
+    <!-- GET all -->
+    <div class="endpoint">
+      <div class="route"><span class="badge get">GET</span>/api/tasks</div>
+      <div class="desc">Returns all tasks as a JSON array</div>
+<pre><span class="x">[</span><span class="m">HttpGet</span><span class="x">]
+</span><span class="k">public</span><span class="x"> </span><span class="t">ActionResult</span><span class="x">&lt;</span><span class="t">IEnumerable</span><span class="x">&lt;</span><span class="t">TaskItem</span><span class="x">&gt;&gt; </span><span class="m">GetAll</span><span class="x">()
+    => </span><span class="m">Ok</span><span class="x">(Tasks);</span></pre>
+      <p style="margin:0;font-size:13px;color:var(--muted)">Returns <span class="badge code">200 OK</span> with JSON array in body.</p>
+    </div>
+
+    <!-- GET by id -->
+    <div class="endpoint">
+      <div class="route"><span class="badge get">GET</span>/api/tasks/{id}</div>
+      <div class="desc">Returns a single task by its ID</div>
+<pre><span class="x">[</span><span class="m">HttpGet</span><span class="x">(</span><span class="s">"{id}"</span><span class="x">)]
+</span><span class="k">public</span><span class="x"> </span><span class="t">ActionResult</span><span class="x">&lt;</span><span class="t">TaskItem</span><span class="x">&gt; </span><span class="m">GetById</span><span class="x">(</span><span class="k">int</span><span class="x"> id)
+{
+    </span><span class="k">var</span><span class="x"> task = Tasks.</span><span class="m">FirstOrDefault</span><span class="x">(t => t.Id == id);
+    </span><span class="k">return</span><span class="x"> task </span><span class="k">is null</span><span class="x"> ? </span><span class="m">NotFound</span><span class="x">() : </span><span class="m">Ok</span><span class="x">(task);
+}</span></pre>
+      <p style="margin:0;font-size:13px;color:var(--muted)">The <code>{id}</code> in the route is a <strong>route parameter</strong> — ASP.NET automatically parses the URL segment into the <code>int id</code> parameter. Returns <span class="badge code">200</span> or <span class="badge code">404</span>.</p>
+    </div>
+
+    <!-- POST -->
+    <div class="endpoint">
+      <div class="route"><span class="badge post">POST</span>/api/tasks</div>
+      <div class="desc">Creates a new task from a JSON body</div>
+<pre><span class="x">[</span><span class="m">HttpPost</span><span class="x">]
+</span><span class="k">public</span><span class="x"> </span><span class="t">ActionResult</span><span class="x">&lt;</span><span class="t">TaskItem</span><span class="x">&gt; </span><span class="m">Create</span><span class="x">(</span><span class="t">TaskItem</span><span class="x"> newTask)
+{
+    newTask.Id = _nextId++;
+    Tasks.</span><span class="m">Add</span><span class="x">(newTask);
+    </span><span class="k">return</span><span class="x"> </span><span class="m">CreatedAtAction</span><span class="x">(</span><span class="k">nameof</span><span class="x">(GetById), </span><span class="k">new</span><span class="x"> { id = newTask.Id }, newTask);
+}</span></pre>
+      <p style="margin:0;font-size:13px;color:var(--muted)"><code>newTask</code> is automatically deserialized from the JSON request body. <code>CreatedAtAction</code> returns <span class="badge code">201 Created</span> + a <code>Location</code> header pointing to the new resource's URL — REST best practice.</p>
+    </div>
+
+    <!-- PUT -->
+    <div class="endpoint">
+      <div class="route"><span class="badge put">PUT</span>/api/tasks/{id}</div>
+      <div class="desc">Replaces an existing task's fields</div>
+<pre><span class="x">[</span><span class="m">HttpPut</span><span class="x">(</span><span class="s">"{id}"</span><span class="x">)]
+</span><span class="k">public</span><span class="x"> </span><span class="t">IActionResult</span><span class="x"> </span><span class="m">Update</span><span class="x">(</span><span class="k">int</span><span class="x"> id, </span><span class="t">TaskItem</span><span class="x"> updatedTask)
+{
+    </span><span class="k">var</span><span class="x"> task = Tasks.</span><span class="m">FirstOrDefault</span><span class="x">(t => t.Id == id);
+    </span><span class="k">if</span><span class="x"> (task </span><span class="k">is null</span><span class="x">) </span><span class="k">return</span><span class="x"> </span><span class="m">NotFound</span><span class="x">();
+
+    task.Title = updatedTask.Title;
+    task.IsDone = updatedTask.IsDone;
+    </span><span class="k">return</span><span class="x"> </span><span class="m">NoContent</span><span class="x">();
+}</span></pre>
+      <p style="margin:0;font-size:13px;color:var(--muted)">Two binding sources at once: <code>id</code> from the URL route, <code>updatedTask</code> from the JSON body. Returns <span class="badge code">204 No Content</span> (success, no body).</p>
+    </div>
+
+    <!-- DELETE -->
+    <div class="endpoint">
+      <div class="route"><span class="badge delete">DELETE</span>/api/tasks/{id}</div>
+      <div class="desc">Removes a task permanently</div>
+<pre><span class="x">[</span><span class="m">HttpDelete</span><span class="x">(</span><span class="s">"{id}"</span><span class="x">)]
+</span><span class="k">public</span><span class="x"> </span><span class="t">IActionResult</span><span class="x"> </span><span class="m">Delete</span><span class="x">(</span><span class="k">int</span><span class="x"> id)
+{
+    </span><span class="k">var</span><span class="x"> task = Tasks.</span><span class="m">FirstOrDefault</span><span class="x">(t => t.Id == id);
+    </span><span class="k">if</span><span class="x"> (task </span><span class="k">is null</span><span class="x">) </span><span class="k">return</span><span class="x"> </span><span class="m">NotFound</span><span class="x">();
+
+    Tasks.</span><span class="m">Remove</span><span class="x">(task);
+    </span><span class="k">return</span><span class="x"> </span><span class="m">NoContent</span><span class="x">();
+}</span></pre>
+      <p style="margin:0;font-size:13px;color:var(--muted)">Returns <span class="badge code">204</span> on success, <span class="badge code">404</span> if the ID doesn't exist.</p>
+    </div>
+  </section>
+
+  <!-- 8: Return Types -->
+  <section id="return-types">
+    <h2><span class="num">8</span> Return Types</h2>
+    <p>ASP.NET controllers use special return types to carry both the <strong>data</strong> and the <strong>HTTP status code</strong>.</p>
+
+    <table>
+      <tr><th>Type</th><th>Use When</th><th>Example</th></tr>
+      <tr><td><code>IActionResult</code></td><td>You return different status codes with no consistent body type</td><td><code>NoContent()</code> or <code>NotFound()</code></td></tr>
+      <tr><td><code>ActionResult&lt;T&gt;</code></td><td>You return a typed body on success — Swagger can see the response shape</td><td><code>Ok(task)</code> returns <code>TaskItem</code></td></tr>
+    </table>
+
+    <h3>Status Code Helpers</h3>
+    <table>
+      <tr><th>Method</th><th>HTTP Status</th><th>When To Use</th></tr>
+      <tr><td><code>Ok(data)</code></td><td>200</td><td>Successful GET/PUT with a body</td></tr>
+      <tr><td><code>CreatedAtAction(...)</code></td><td>201</td><td>Successful POST — new resource created</td></tr>
+      <tr><td><code>NoContent()</code></td><td>204</td><td>Successful PUT/DELETE — no body needed</td></tr>
+      <tr><td><code>NotFound()</code></td><td>404</td><td>Requested resource doesn't exist</td></tr>
+      <tr><td><code>BadRequest()</code></td><td>400</td><td>Invalid input from caller</td></tr>
+      <tr><td><code>Unauthorized()</code></td><td>401</td><td>Not logged in</td></tr>
+      <tr><td><code>Forbid()</code></td><td>403</td><td>Logged in but no permission</td></tr>
+    </table>
+  </section>
+
+  <!-- 9: Lifecycle -->
+  <section id="lifecycle">
+    <h2><span class="num">9</span> Complete Request Lifecycle</h2>
+    <p>Here's exactly what happens when the browser calls <code>GET /api/tasks</code>:</p>
+
+<pre><span class="c">// 1. Browser sends:</span><span class="x">
+GET /api/tasks HTTP/1.1
+Host: localhost:5128
+
+</span><span class="c">// 2. ASP.NET receives it, runs middleware chain:</span><span class="x">
+  → HttpsRedirection   (no redirect needed, already HTTP in dev)
+  → DefaultFiles       (not a root request, skip)
+  → StaticFiles        (/api/tasks not in wwwroot/, skip)
+  → Authorization      (no [Authorize] on this action, allow through)
+  → Router             (matches [Route("api/[controller]")] + [HttpGet])
+
+</span><span class="c">// 3. TasksController.GetAll() runs:</span><span class="x">
+  → returns Ok(Tasks)
+
+</span><span class="c">// 4. ASP.NET serializes List&lt;TaskItem&gt; to JSON:</span><span class="x">
+  → System.Text.Json converts each TaskItem to { "id":..., "title":..., "isDone":... }
+
+</span><span class="c">// 5. Browser receives:</span><span class="x">
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+[{"id":1,"title":"Learn ASP.NET Core","isDone":false}, ...]</span></pre>
+  </section>
+
+  <!-- 10: Static files -->
+  <section id="static-files">
+    <h2><span class="num">10</span> Static Files & Frontend</h2>
+    <p>Your <code>wwwroot/index.html</code> is a jQuery-based frontend that talks to your own API. Both are served by the same server on the same port — no CORS needed.</p>
+
+<pre><span class="c">// In Program.cs — these two lines together serve index.html at /</span><span class="x">
+app.</span><span class="m">UseDefaultFiles</span><span class="x">();   </span><span class="c">// rewrites / → /index.html</span><span class="x">
+app.</span><span class="m">UseStaticFiles</span><span class="x">();    </span><span class="c">// serves files from wwwroot/</span></pre>
+
+<pre><span class="c">// In index.html — calling the API from the browser</span><span class="x">
+</span><span class="k">const</span><span class="x"> apiUrl = </span><span class="s">"/api/tasks"</span><span class="x">;
+
+$.get(apiUrl, </span><span class="k">function</span><span class="x"> (tasks) { </span><span class="c">/* render list */</span><span class="x"> });
+
+$.ajax({
+  url: apiUrl, method: </span><span class="s">"POST"</span><span class="x">,
+  contentType: </span><span class="s">"application/json"</span><span class="x">,
+  data: JSON.stringify({ title: title, isDone: </span><span class="k">false</span><span class="x"> }),
+  success: loadTasks
+});</span></pre>
+  </section>
+
+  <!-- 11: Swagger -->
+  <section id="swagger">
+    <h2><span class="num">11</span> Swagger / OpenAPI</h2>
+    <p>In Development mode, your app exposes an interactive API explorer at <code>/swagger</code>.</p>
+
+    <table>
+      <tr><th>URL</th><th>What It Is</th></tr>
+      <tr><td><code>/openapi/v1.json</code></td><td>Machine-readable API spec (OpenAPI format) — auto-generated from your controller attributes</td></tr>
+      <tr><td><code>/swagger</code></td><td>Interactive UI — try all endpoints directly in the browser, see request/response shapes</td></tr>
+    </table>
+
+    <div class="callout tip">
+      <strong>Zero Config</strong>
+      The spec is built automatically from <code>[HttpGet]</code>, <code>[HttpPost]</code>, <code>ActionResult&lt;T&gt;</code> return types, and route attributes. No extra annotations needed for basic documentation.
+    </div>
+  </section>
+
+  <!-- 12: Next steps -->
+  <section id="next-steps">
+    <h2><span class="num">12</span> What's Typically Added Next</h2>
+    <p>Your project is the perfect starting point. Here's what real production apps add on top:</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="icon">🗄️</div>
+        <h4>Entity Framework Core</h4>
+        <p>Replace the static list with a real database (SQL Server, PostgreSQL, SQLite). EF Core maps your C# classes to tables.</p>
+      </div>
+      <div class="card">
+        <div class="icon">✅</div>
+        <h4>Model Validation</h4>
+        <p>Add <code>[Required]</code>, <code>[MaxLength(100)]</code> to model properties. <code>[ApiController]</code> auto-returns 400 if validation fails.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🔐</div>
+        <h4>Authentication / JWT</h4>
+        <p>Add <code>builder.Services.AddAuthentication()</code> and protect endpoints with <code>[Authorize]</code>.</p>
+      </div>
+      <div class="card">
+        <div class="icon">📦</div>
+        <h4>DTOs (Data Transfer Objects)</h4>
+        <p>Separate "what the client sends" from your DB model. Prevents over-posting and lets you shape responses independently.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🏗️</div>
+        <h4>Service Layer</h4>
+        <p>Move business logic out of controllers into injectable service classes. Controllers become thin — just routing + HTTP.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🚨</div>
+        <h4>Global Error Handling</h4>
+        <p>Add exception middleware to catch unhandled errors and return clean JSON error responses instead of stack traces.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // Highlight active nav link on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav a');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { threshold: 0.3 });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>
